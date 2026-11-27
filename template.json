@@ -1,0 +1,46 @@
+{
+  "id": "ivory-sage",
+  "name": "Ivory Sage — Editorial Nikah Invitation",
+  "version": "1.0.0",
+  "description": "A zero-dependency, editorial wedding invitation template with ivory folio doors, dual theme presets (ivorySage & pearlBlue), live countdown, and Supabase guestbook.",
+  "tags": [
+    "wedding",
+    "nikah",
+    "islamic",
+    "editorial",
+    "ivory-sage",
+    "pearl-blue",
+    "guestbook",
+    "responsive"
+  ],
+  "themes": [
+    "ivorySage",
+    "pearlBlue"
+  ],
+  "languages": [
+    "en",
+    "ar"
+  ],
+  "requiredFiles": [
+    "index.html",
+    "css/style.css",
+    "js/main.js",
+    "config/site.config.js",
+    "assets/images/favicon.svg",
+    "assets/images/favicon.png",
+    "assets/images/share.jpg",
+    "assets/fonts/alex-brush-latin.woff2",
+    "assets/fonts/aref-ruqaa-arabic.woff2",
+    "assets/fonts/aref-ruqaa-arabic-700.woff2",
+    "assets/fonts/cormorant-garamond-latin.woff2",
+    "assets/fonts/cormorant-garamond-italic-latin.woff2",
+    "assets/fonts/jost-latin.woff2",
+    "supabase/schema.sql",
+    "tools/config-builder.html",
+    "docs/CLIENT-GUIDE.md",
+    "template.json",
+    "netlify.toml",
+    "vercel.json",
+    "README.md"
+  ]
+}

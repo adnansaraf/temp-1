@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ivory Sage — Config Builder &amp; Pre-Delivery Check</title>
+  <style>
+    :root {
+      --bg: #FBF9F4;
+      --bg2: #F3EEE2;
+      --ink: #24402F;
+      --muted: #5F6F63;
+      --accent: #B08D4A;
+      --border: rgba(176, 141, 74, 0.35);
+      --ok: #256D46;
+      --ok-bg: #E8F5ED;
+      --warn: #9A5B13;
+      --warn-bg: #FEF4E6;
+      --err: #A12626;
+      --err-bg: #FDECEC;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-family: Georgia, serif;
+      font-size: 24px;
+      font-weight: 600;
+    }
+    header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--accent);
+      background: #fff;
+      color: var(--ink);
+      padding: 9px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    button.primary {
+      background: var(--ink);
+      color: #FBF9F4;
+      border-color: var(--ink);
+    }
+    button:hover { opacity: 0.92; }
+    .layout {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-family: Georgia, serif;
+      font-size: 18px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 600px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .field { margin-bottom: 12px; }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    input[type="text"], input[type="url"], input[type="date"], input[type="time"], select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #CFD6D1;
+      border-radius: 6px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--ink);
+      background: #fff;
+    }
+    textarea { resize: vertical; min-height: 64px; }
+    .checkbox-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 6px;
+    }
+    .checkbox-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-transform: none;
+      font-size: 14px;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .sticky-panel {
+      position: sticky;
+      top: 16px;
+    }
+    .check-item {
+      padding: 10px 12px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+    .check-ok { background: var(--ok-bg); color: var(--ok); }
+    .check-warn { background: var(--warn-bg); color: var(--warn); }
+    .check-err { background: var(--err-bg); color: var(--err); }
+    .derived-box {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+      word-break: break-all;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 10px;
+      max-width: 680px;
+      width: 100%;
+      padding: 20px;
+      border: 1px solid var(--border);
+    }
+    .modal h3 { margin-top: 0; font-family: Georgia, serif; }
+    .status-msg { font-size: 13px; margin-top: 8px; color: var(--err); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Ivory Sage — Config Builder</h1>
+      <p>Edit every setting offline, run the pre-delivery check, and download <code>config/site.config.js</code>.</p>
+    </div>
+    <div class="toolbar">
+      <button type="button" id="loadConfigBtn">Load existing config</button>
+      <button type="button" class="primary" id="downloadBtn">Download site.config.js</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <form id="builderForm" autocomplete="off">
+      <section class="card">
+        <h2>1. Mode, Theme &amp; Sections</h2>
+        <div class="grid-2">
+          <div class="field">
+            <label for="themePreset">Theme Preset</label>
+            <select id="themePreset">
+              <option value="ivorySage">ivorySage (Ivory &amp; Sage Olive)</option>
+              <option value="pearlBlue">pearlBlue (Pearl &amp; Wheat)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Template Mode</label>
+            <div class="checkbox-row">
+              <label><input type="checkbox" id="isSample" checked> isSample (75-day rolling demo date &amp; sample wishes)</label>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Visible Sections</label>
+          <div class="checkbox-row">
+            <label><input type="checkbox" id="secCouple" checked> Couple</label>
+            <label><input type="checkbox" id="secCeremony" checked> Ceremony</label>
+            <label><input type="checkbox" id="secVenue" checked> Venue</label>
+            <label><input type="checkbox" id="secCountdown" checked> Countdown</label>
+            <label><input type="checkbox" id="secWishes" checked> Wishes</label>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>2. Couple &amp; Parents</h2>
+        <div class="grid-2">
+          <div class="field">
+            <label for="groomShort">Groom Short Name (Cover/Hero)</label>
+            <input type="text" id="groomShort" value="Rayan">
+          </div>
+          <div class="field">
+            <label for="brideShort">Bride Short Name (Cover/Hero)</label>
+            <input type="text" id="brideShort" value="Sana">
+          </div>
+          <div class="field">
+            <label for="groomFull">Groom Full Name</label>
+            <input type="text" id="groomFull" value="Rayan Ahmed Khan">
+          </div>
+          <div class="field">
+            <label for="brideFull">Bride Full Name</label>
+            <input type="text" id="brideFull" value="Sana Fathima">
+          </div>
+          <div class="field">
+            <label for="groomLineage">Groom Parents / Lineage</label>
+            <input type="text" id="groomLineage" value="S/o Ahmed Khan and Shabana Khan">
+          </div>
+          <div class="field">
+            <label for="brideLineage">Bride Parents / Lineage</label>
+            <input type="text" id="brideLineage" value="D/o Abdul Latheef and Ruksana Latheef">
+          </div>
+          <div class="field">
+            <label for="monogram">Seal &amp; Nav Monogram</label>
+            <input type="text" id="monogram" value="R&S">
+          </div>
+          <div class="field">
+            <label for="wedsText">Connector Word</label>
+            <input type="text" id="wedsText" value="weds">
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>3. Event Date &amp; Time (IST)</h2>
+        <div class="grid-2">
+          <div class="field">
+            <label for="eventDate">Ceremony Date</label>
+            <input type="date" id="eventDate" value="2027-02-10">
+          </div>
+          <div class="field">
+            <label for="eventTime">Ceremony Time</label>
+            <input type="time" id="eventTime" value="11:00">
+          </div>
+        </div>
+        <div class="derived-box" id="derivedDatePreview"></div>
+      </section>
+
+      <section class="card">
+        <h2>4. Venue &amp; Google Maps</h2>
+        <div class="grid-2">
+          <div class="field">
+            <label for="venueName">Venue Name</label>
+            <input type="text" id="venueName" value="Al Noor Convention Center">
+          </div>
+          <div class="field">
+            <label for="venueArea">Area / City</label>
+            <input type="text" id="venueArea" value="Sample Town">
+          </div>
+        </div>
+        <div class="field">
+          <label for="venueAddress">Full Address</label>
+          <input type="text" id="venueAddress" value="Main Road, Sample Town, 000000">
+        </div>
+        <div class="field">
+          <label for="venueMapsUrl">Google Maps Link</label>
+          <input type="url" id="venueMapsUrl" value="https://maps.google.com/?q=sample">
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="venueLat">Latitude (optional)</label>
+            <input type="text" id="venueLat" value="">
+          </div>
+          <div class="field">
+            <label for="venueLng">Longitude (optional)</label>
+            <input type="text" id="venueLng" value="">
+          </div>
+        </div>
+        <div class="field">
+          <label for="venueMapEmbed">Google Maps Embed src URL (optional)</label>
+          <input type="url" id="venueMapEmbed" value="" placeholder="https://www.google.com/maps/embed?pb=...">
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>5. Arabic, Bismillah, Dua &amp; Meta</h2>
+        <div class="field">
+          <label for="coverBismillah">Bismillah (Arabic)</label>
+          <input type="text" id="coverBismillah" dir="rtl" value="بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ">
+        </div>
+        <div class="field">
+          <label for="footerDua">Footer Dua (Arabic)</label>
+          <input type="text" id="footerDua" dir="rtl" value="بَارَكَ اللَّهُ لَكُمَا وَبَارَكَ عَلَيْكُمَا وَجَمَعَ بَيْنَكُمَا فِي خَيْرٍ">
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="coverTagline">Cover Tagline</label>
+            <input type="text" id="coverTagline" value="A CELEBRATION OF LOVE & FAITH">
+          </div>
+          <div class="field">
+            <label for="ceremonyHeading">Ceremony Heading</label>
+            <input type="text" id="ceremonyHeading" value="The Nikah Ceremony">
+          </div>
+        </div>
+        <div class="field">
+          <label for="introLead">Invitation Lead Sentence</label>
+          <textarea id="introLead">With the blessings of Allah, we cordially invite you to the Nikah ceremony.</textarea>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="gratitudeTitle">Footer Gratitude Title</label>
+            <input type="text" id="gratitudeTitle" value="With love & gratitude">
+          </div>
+          <div class="field">
+            <label for="gratitudeMessage">Footer Gratitude Message</label>
+            <input type="text" id="gratitudeMessage" value="Your presence will make our day complete.">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="metaUrl">Live Site URL (optional)</label>
+            <input type="url" id="metaUrl" value="" placeholder="https://couple-nikah.com">
+          </div>
+          <div class="field">
+            <label for="ogImage">Share Image Path</label>
+            <input type="text" id="ogImage" value="assets/images/share.jpg">
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>6. Supabase Guestbook</h2>
+        <div class="field">
+          <label for="supabaseUrl">Supabase Project URL</label>
+          <input type="text" id="supabaseUrl" value="YOUR_SUPABASE_URL">
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="publishableKey">Supabase Publishable / Anon Key</label>
+            <input type="text" id="publishableKey" value="YOUR_SUPABASE_PUBLISHABLE_KEY">
+          </div>
+          <div class="field">
+            <label for="tableName">Table Name</label>
+            <input type="text" id="tableName" value="wishes">
+          </div>
+        </div>
+      </section>
+    </form>
+
+    <aside class="sticky-panel">
+      <div class="card">
+        <h2>Pre-Delivery Check</h2>
+        <div class="field">
+          <div class="checkbox-row">
+            <label><input type="checkbox" id="shareImageReplaced"> I replaced <code>assets/images/share.jpg</code> with the client's 1200×630 image</label>
+          </div>
+        </div>
+        <div id="checkResults"></div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="modal-backdrop" id="loadModal">
+    <div class="modal">
+      <h3>Load Existing Config</h3>
+      <p style="font-size:13px;color:var(--muted);">Paste the full contents of an existing <code>config/site.config.js</code> file below:</p>
+      <textarea id="pasteConfigArea" rows="12" placeholder="const SITE_CONFIG = { ... };"></textarea>
+      <div class="status-msg" id="loadError"></div>
+      <div class="toolbar" style="margin-top:12px;justify-content:flex-end;">
+        <button type="button" id="cancelLoadBtn">Cancel</button>
+        <button type="button" class="primary" id="applyLoadBtn">Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const MONTHS_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+      const MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      const WEEKDAYS_UPPER = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+      const WEEKDAYS_TITLE = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+      const $ = (id) => document.getElementById(id);
+
+      const SAMPLE_WISHES = [
+        { id: 1, name: "Faisal Rahman", message: "Mubarak! Barakallahu lakuma. Wishing you both a lifetime of joy.", created_at: "2026-11-20T10:00:00Z" },
+        { id: 2, name: "Dr. Salim Kareem", message: "Congratulations to both families. May Allah bless this nikah with barakah.", created_at: "2026-11-20T11:30:00Z" },
+        { id: 3, name: "Rashid Ali", message: "So happy for you both! Allahumma barik lakuma wa jama baynakuma fi khair.", created_at: "2026-11-20T14:15:00Z" },
+        { id: 4, name: "Khadija & Tariq", message: "Wishing you a beautiful journey ahead filled with love, mercy, and peace.", created_at: "2026-11-21T09:45:00Z" },
+        { id: 5, name: "Farhan Siddiqui", message: "Alhamdulillah! Heartfelt congratulations to you and your families.", created_at: "2026-11-21T16:20:00Z" },
+        { id: 6, name: "Amina Yusuf", message: "May your home always be filled with warmth, laughter, and endless blessings.", created_at: "2026-11-22T08:10:00Z" },
+        { id: 7, name: "Nadia & Bilal", message: "Sending our warmest duas for your Nikah. Can't wait to celebrate with you!", created_at: "2026-11-22T12:40:00Z" },
+        { id: 8, name: "Sameer & Mariam", message: "May Allah unite your hearts in faith and grant you a blessed life together.", created_at: "2026-11-23T09:15:00Z" }
+      ];
+
+      function format12Hour(hh, mm) {
+        const h = parseInt(hh, 10);
+        const period = h >= 12 ? 'PM' : 'AM';
+        const h12 = h % 12 === 0 ? 12 : h % 12;
+        return `${h12}:${String(mm).padStart(2, '0')} ${period}`;
+      }
+
+      function computeDateDetails(dateStr, timeStr) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+        const [hh, min] = (/^\d{2}:\d{2}$/.test(timeStr) ? timeStr : '11:00').split(':').map(Number);
+        const dow = dt.getUTCDay();
+        const dd = String(d).padStart(2, '0');
+        const mm = String(m).padStart(2, '0');
+        const yyyy = String(y);
+
+        const startMs = Date.UTC(y, m - 1, d, hh, min, 0) - 5.5 * 3600000;
+        const endMs = startMs + 3600000;
+        const fmtCal = (ms) => {
+          const t = new Date(ms);
+          return t.getUTCFullYear() + String(t.getUTCMonth() + 1).padStart(2, '0') + String(t.getUTCDate()).padStart(2, '0') +
+            'T' + String(t.getUTCHours()).padStart(2, '0') + String(t.getUTCMinutes()).padStart(2, '0') + '00Z';
+        };
+
+        const gFull = $('groomFull').value.trim() || $('groomShort').value.trim();
+        const bFull = $('brideFull').value.trim() || $('brideShort').value.trim();
+        const gShort = $('groomShort').value.trim();
+        const bShort = $('brideShort').value.trim();
+        const vName = $('venueName').value.trim();
+        const vArea = $('venueArea').value.trim();
+        const params = new URLSearchParams({
+          action: 'TEMPLATE',
+          text: `Nikah Ceremony: ${gShort} Weds ${bShort}`,
+          dates: `${fmtCal(startMs)}/${fmtCal(endMs)}`,
+          details: `With the blessings of Allah, we cordially invite you to the Nikah ceremony of ${gFull} and ${bFull}.`,
+          location: vArea ? `${vName}, ${vArea}` : vName
+        });
+
+        return {
+          isoDateTime: `${yyyy}-${mm}-${dd}T${String(hh).padStart(2, '0')}:${String(min).padStart(2, '0')}:00+05:30`,
+          dateNumbers: `${dd} · ${mm} · ${yyyy}`,
+          dayName: WEEKDAYS_UPPER[dow],
+          monthShort: MONTHS_SHORT[m - 1],
+          monthFull: MONTHS_FULL[m - 1],
+          day: dd,
+          weekdayTitle: WEEKDAYS_TITLE[dow],
+          year: yyyy,
+          time12: format12Hour(hh, min),
+          footerDate: `${dd} ${MONTHS_FULL[m - 1].toUpperCase()} ${yyyy}`,
+          calendarUrl: `https://calendar.google.com/calendar/render?${params.toString()}`
+        };
+      }
+
+      function buildConfigObject() {
+        const d = computeDateDetails($('eventDate').value, $('eventTime').value) || {
+          isoDateTime: '', dateNumbers: '', dayName: '', monthShort: '', monthFull: '', day: '', weekdayTitle: '', year: '', time12: '', footerDate: '', calendarUrl: ''
+        };
+        const gShort = $('groomShort').value.trim();
+        const bShort = $('brideShort').value.trim();
+        const gFull = $('groomFull').value.trim();
+        const bFull = $('brideFull').value.trim();
+
+        return {
+          isSample: $('isSample').checked,
+          meta: {
+            title: `${gShort} Weds ${bShort} — The Nikah Invitation`,
+            description: `With the blessings of Allah, we cordially invite you to celebrate the Nikah ceremony of ${gFull} & ${bFull}.`,
+            url: $('metaUrl').value.trim(),
+            ogImage: $('ogImage').value.trim() || 'assets/images/share.jpg',
+            favicon: 'assets/images/favicon.svg',
+            robots: 'noindex, nofollow'
+          },
+          theme: {
+            preset: $('themePreset').value,
+            presets: {
+              ivorySage: {
+                bg: '#FBF9F4', bg2: '#F3EEE2', tint: '#C9D5C3', tintSoft: '#E6ECE2',
+                ink: '#24402F', inkMuted: '#5F6F63', accent: '#B08D4A',
+                line: 'rgba(176,141,74,.35)', themeColor: '#FBF9F4', botanical: 'olive'
+              },
+              pearlBlue: {
+                bg: '#FCFBF8', bg2: '#F1F4F6', tint: '#DCE6EC', tintSoft: '#EAF0F4',
+                ink: '#2C4257', inkMuted: '#647789', accent: '#BFA46F',
+                line: 'rgba(191,164,111,.4)', themeColor: '#FCFBF8', botanical: 'wheat'
+              }
+            }
+          },
+          sections: {
+            couple: $('secCouple').checked,
+            ceremony: $('secCeremony').checked,
+            venue: $('secVenue').checked,
+            countdown: $('secCountdown').checked,
+            wishes: $('secWishes').checked
+          },
+          event: { isoDateTime: d.isoDateTime },
+          cover: {
+            bismillah: $('coverBismillah').value.trim(),
+            tagline: $('coverTagline').value.trim(),
+            groomName: gShort,
+            wedsText: $('wedsText').value.trim() || 'weds',
+            brideName: bShort,
+            dateNumbers: d.dateNumbers,
+            dayName: d.dayName,
+            sealMonogram: $('monogram').value.trim(),
+            buttonText: 'OPEN INVITATION'
+          },
+          navigation: {
+            monogram: $('monogram').value.trim(),
+            shareButtonText: 'Share invitation',
+            links: [
+              { id: 'intro', label: 'Home' },
+              { id: 'couple', label: 'Couple' },
+              { id: 'ceremony', label: 'Ceremony' },
+              { id: 'venue', label: 'Venue' },
+              { id: 'countdown', label: 'Countdown' },
+              { id: 'wishes', label: 'Wishes' }
+            ]
+          },
+          intro: {
+            bismillah: $('coverBismillah').value.trim(),
+            subKicker: 'TOGETHER WITH OUR FAMILIES',
+            kicker: 'WE ARE GETTING MARRIED',
+            month: d.monthShort,
+            day: d.day,
+            weekday: d.dayName,
+            year: d.year,
+            lead: $('introLead').value.trim()
+          },
+          couple: {
+            groom: { role: 'THE GROOM', name: gFull, lineage: $('groomLineage').value.trim() },
+            dividerText: '&',
+            bride: { role: 'THE BRIDE', name: bFull, lineage: $('brideLineage').value.trim() }
+          },
+          ceremony: {
+            heading: $('ceremonyHeading').value.trim(),
+            date: { label: 'DATE', value: d.day, subtext: `${d.monthFull} ${d.year} · ${d.weekdayTitle}` },
+            time: { label: 'TIME', value: d.time12, subtext: 'Indian Standard Time' }
+          },
+          venue: {
+            name: $('venueName').value.trim(),
+            area: $('venueArea').value.trim(),
+            address: $('venueAddress').value.trim(),
+            mapsButtonText: 'Open location in Maps',
+            mapsUrl: $('venueMapsUrl').value.trim(),
+            lat: $('venueLat').value.trim(),
+            lng: $('venueLng').value.trim(),
+            mapEmbedSrc: $('venueMapEmbed').value.trim(),
+            calendarButtonText: 'Add to Calendar',
+            calendarUrl: d.calendarUrl,
+            copyButtonText: 'Copy address',
+            copiedToast: 'Address copied'
+          },
+          countdown: {
+            headingPrefix: 'Counting down to ',
+            headingAccent: 'forever',
+            subheading: 'Until we begin our forever',
+            completedText: 'The blessed day is here!',
+            isoDateTime: d.isoDateTime
+          },
+          wishes: {
+            heading: 'Leave Your Wishes',
+            description: 'Your prayers and wishes mean a lot to us.',
+            form: {
+              nameLabel: 'Name', namePlaceholder: 'Your name',
+              messageLabel: 'Message', messagePlaceholder: 'Write a warm dua or wish...',
+              submitButtonText: 'Send your wishes', submittingButtonText: 'Sending...',
+              successMessage: 'Thank you for your warm wishes & prayers!',
+              cooldownMessage: 'Please wait before sending another wish.',
+              errorMessage: 'Could not send wish. Please try again.'
+            },
+            ticker: {
+              viewAllText: 'View all wishes', emptyStateText: 'Be the first to leave a wish.',
+              pauseButtonAria: 'Pause wish ticker', playButtonAria: 'Resume wish ticker',
+              prevButtonAria: 'Previous wish', nextButtonAria: 'Next wish'
+            },
+            modal: { title: 'All Wishes & Prayers', closeAria: 'Close all wishes', loadMoreText: 'Load more' },
+            limits: { nameMaxLength: 60, messageMaxLength: 300, cooldownSeconds: 60 }
+          },
+          footer: {
+            dua: $('footerDua').value.trim(),
+            gratitudeTitle: $('gratitudeTitle').value.trim(),
+            gratitudeMessage: $('gratitudeMessage').value.trim(),
+            wedsText: $('wedsText').value.trim() || 'weds',
+            dateFormatted: d.footerDate,
+            copyright: `MADE WITH LOVE · ${d.year || new Date().getFullYear()}`
+          },
+          guestbook: {
+            supabaseUrl: $('supabaseUrl').value.trim() || 'YOUR_SUPABASE_URL',
+            publishableKey: $('publishableKey').value.trim() || 'YOUR_SUPABASE_PUBLISHABLE_KEY',
+            tableName: $('tableName').value.trim() || 'wishes',
+            isSample: $('isSample').checked,
+            sampleWishes: SAMPLE_WISHES
+          }
+        };
+      }
+
+      function runChecks() {
+        const d = computeDateDetails($('eventDate').value, $('eventTime').value);
+        const preview = $('derivedDatePreview');
+        if (d) {
+          preview.textContent = `ISO: ${d.isoDateTime} | Label: ${d.footerDate} | ${d.time12} IST`;
+        } else {
+          preview.textContent = 'Invalid date selected.';
+        }
+
+        const checks = [];
+        const allText = [
+          $('groomShort').value, $('brideShort').value, $('groomFull').value, $('brideFull').value,
+          $('groomLineage').value, $('brideLineage').value, $('venueName').value, $('venueArea').value,
+          $('venueAddress').value, $('venueMapsUrl').value
+        ].join(' ').toLowerCase();
+
+        const sampleTokens = ['rayan', 'sana', 'ahmed khan', 'abdul latheef', 'al noor', 'sample town', 'q=sample'];
+        const foundSamples = sampleTokens.filter((t) => allText.includes(t));
+        if (foundSamples.length) {
+          checks.push({ type: 'err', msg: `Leftover sample data detected: ${foundSamples.join(', ')}` });
+        } else {
+          checks.push({ type: 'ok', msg: 'No sample names or sample venue detected.' });
+        }
+
+        if ($('isSample').checked) {
+          checks.push({ type: 'err', msg: 'isSample is still true (uncheck before delivering to client).' });
+        } else {
+          checks.push({ type: 'ok', msg: 'isSample is false (live fixed date mode).' });
+        }
+
+        const sbUrl = $('supabaseUrl').value.trim();
+        const sbKey = $('publishableKey').value.trim();
+        if (!sbUrl || sbUrl.includes('YOUR_SUPABASE_URL') || !sbUrl.startsWith('https://')) {
+          checks.push({ type: 'warn', msg: 'Supabase URL is still a placeholder or invalid.' });
+        } else if (!sbKey || sbKey.includes('YOUR_SUPABASE_PUBLISHABLE_KEY')) {
+          checks.push({ type: 'warn', msg: 'Supabase publishable key is still a placeholder.' });
+        } else {
+          checks.push({ type: 'ok', msg: 'Supabase credentials configured.' });
+        }
+
+        if (!d) {
+          checks.push({ type: 'err', msg: 'Event date is missing or invalid.' });
+        } else {
+          checks.push({ type: 'ok', msg: `Event date valid (${d.footerDate}).` });
+        }
+
+        if (!$('venueName').value.trim() || !$('venueAddress').value.trim()) {
+          checks.push({ type: 'err', msg: 'Venue name or address is missing.' });
+        } else {
+          checks.push({ type: 'ok', msg: 'Venue name and address filled.' });
+        }
+
+        if (!$('shareImageReplaced').checked) {
+          checks.push({ type: 'warn', msg: 'Share image (assets/images/share.jpg) not yet confirmed as replaced.' });
+        } else {
+          checks.push({ type: 'ok', msg: 'Share image confirmed replaced.' });
+        }
+
+        const container = $('checkResults');
+        container.textContent = '';
+        checks.forEach((c) => {
+          const div = document.createElement('div');
+          div.className = `check-item check-${c.type}`;
+          div.textContent = (c.type === 'ok' ? '✓ ' : c.type === 'warn' ? '⚠ ' : '✕ ') + c.msg;
+          container.appendChild(div);
+        });
+      }
+
+      $('builderForm').addEventListener('input', runChecks);
+      $('builderForm').addEventListener('change', runChecks);
+      $('shareImageReplaced').addEventListener('change', runChecks);
+
+      $('downloadBtn').addEventListener('click', () => {
+        const cfg = buildConfigObject();
+        const output =
+          `/**\n * Wedding Invitation Configuration\n * Generated by Ivory Sage Config Builder\n */\n\n` +
+          `const SITE_CONFIG = ${JSON.stringify(cfg, null, 2)};\n\n` +
+          `if (typeof window !== "undefined") {\n  window.SITE_CONFIG = SITE_CONFIG;\n}\n\n` +
+          `if (typeof module !== "undefined" && module.exports) {\n  module.exports = SITE_CONFIG;\n}\n`;
+        const blob = new Blob([output], { type: 'application/javascript;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'site.config.js';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+
+      $('loadConfigBtn').addEventListener('click', () => {
+        $('loadError').textContent = '';
+        $('loadModal').classList.add('open');
+      });
+      $('cancelLoadBtn').addEventListener('click', () => $('loadModal').classList.remove('open'));
+
+      $('applyLoadBtn').addEventListener('click', () => {
+        const raw = $('pasteConfigArea').value.trim();
+        try {
+          let parsed;
+          if (raw.startsWith('{')) {
+            parsed = JSON.parse(raw);
+          } else {
+            const fn = new Function(raw + '; return typeof SITE_CONFIG !== "undefined" ? SITE_CONFIG : null;');
+            parsed = fn();
+          }
+          if (!parsed || typeof parsed !== 'object') throw new Error('Could not find SITE_CONFIG object.');
+
+          $('isSample').checked = Boolean(parsed.isSample ?? parsed.guestbook?.isSample);
+          if (parsed.theme?.preset) $('themePreset').value = parsed.theme.preset;
+          if (parsed.sections) {
+            $('secCouple').checked = parsed.sections.couple !== false;
+            $('secCeremony').checked = parsed.sections.ceremony !== false;
+            $('secVenue').checked = parsed.sections.venue !== false;
+            $('secCountdown').checked = parsed.sections.countdown !== false;
+            $('secWishes').checked = parsed.sections.wishes !== false;
+          }
+          if (parsed.cover) {
+            $('groomShort').value = parsed.cover.groomName || '';
+            $('brideShort').value = parsed.cover.brideName || '';
+            $('coverBismillah').value = parsed.cover.bismillah || '';
+            $('coverTagline').value = parsed.cover.tagline || '';
+            $('monogram').value = parsed.cover.sealMonogram || '';
+            $('wedsText').value = parsed.cover.wedsText || 'weds';
+          }
+          if (parsed.couple) {
+            $('groomFull').value = parsed.couple.groom?.name || '';
+            $('groomLineage').value = parsed.couple.groom?.lineage || '';
+            $('brideFull').value = parsed.couple.bride?.name || '';
+            $('brideLineage').value = parsed.couple.bride?.lineage || '';
+          }
+          const iso = parsed.event?.isoDateTime || parsed.countdown?.isoDateTime || '';
+          const m = iso.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
+          if (m) {
+            $('eventDate').value = m[1];
+            $('eventTime').value = m[2];
+          }
+          if (parsed.ceremony?.heading) $('ceremonyHeading').value = parsed.ceremony.heading;
+          if (parsed.intro?.lead) $('introLead').value = parsed.intro.lead;
+          if (parsed.venue) {
+            $('venueName').value = parsed.venue.name || '';
+            $('venueArea').value = parsed.venue.area || '';
+            $('venueAddress').value = parsed.venue.address || '';
+            $('venueMapsUrl').value = parsed.venue.mapsUrl || '';
+            $('venueLat').value = parsed.venue.lat || '';
+            $('venueLng').value = parsed.venue.lng || '';
+            $('venueMapEmbed').value = parsed.venue.mapEmbedSrc || '';
+          }
+          if (parsed.footer) {
+            $('footerDua').value = parsed.footer.dua || '';
+            $('gratitudeTitle').value = parsed.footer.gratitudeTitle || '';
+            $('gratitudeMessage').value = parsed.footer.gratitudeMessage || '';
+          }
+          if (parsed.meta) {
+            $('metaUrl').value = parsed.meta.url || '';
+            $('ogImage').value = parsed.meta.ogImage || 'assets/images/share.jpg';
+          }
+          if (parsed.guestbook) {
+            $('supabaseUrl').value = parsed.guestbook.supabaseUrl || '';
+            $('publishableKey').value = parsed.guestbook.publishableKey || '';
+            $('tableName').value = parsed.guestbook.tableName || 'wishes';
+          }
+          $('loadModal').classList.remove('open');
+          runChecks();
+        } catch (err) {
+          $('loadError').textContent = 'Invalid config: ' + err.message;
+        }
+      });
+
+      runChecks();
+    })();
+  </script>
+</body>
+</html>
